@@ -72,7 +72,38 @@ class HBNBCommand(cmd.Cmd):
         arguments = self._arguments(arg)
         if arguments is None:
             return
+
+        lexer = shlex.shlex(arg, posix=False)
+        lexer.whitespace_split = True
+        lexer.commenters = ""
+        parameters = list(lexer)
+
         instance = self.classes[arguments[0]]()
+
+        for parameter in parameters[1:]:
+            if "=" not in parameter:
+                continue
+
+            key, value = parameter.split("=", 1)
+
+            if not key or not value:
+                continue
+
+            if value.startswith('"') and value.endswith('"'):
+                value = value[1:-1]
+                value = value.replace('\\\"', '"')
+                value = value.replace("_", " ")
+            else:
+                try:
+                    if "." in value:
+                        value = float(value)
+                    else:
+                        value = int(value)
+                except ValueError:
+                    continue
+
+            setattr(instance, key, value)
+
         instance.save()
         self.stdout.write(instance.id + "\n")
 

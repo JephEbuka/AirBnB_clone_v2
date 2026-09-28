@@ -10,9 +10,27 @@ class FileStorage:
     __file_path = "file.json"
     __objects = {}
 
-    def all(self):
-        """Return the live dictionary of registered instances."""
-        return self.__objects
+    def all(self, cls=None):
+        """Return all objects or objects matching a specific class."""
+        if cls is None:
+            return self.__objects
+
+        filtered_objects = {}
+        for key, obj in self.__objects.items():
+            if isinstance(obj, cls):
+                filtered_objects[key] = obj
+
+        return filtered_objects
+
+    def delete(self, obj=None):
+        """Delete obj from __objects if it exists."""
+        if obj is None:
+            return
+
+        key = "{}.{}".format(obj.__class__.__name__, obj.id)
+
+        if key in self.__objects:
+            del self.__objects[key]
 
     def new(self, obj):
         """Register an instance using its class name and ID as its key."""
