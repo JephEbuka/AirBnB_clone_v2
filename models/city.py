@@ -1,11 +1,17 @@
 #!/usr/bin/python3
-"""Define the city model."""
+"""City model."""
+import os
+from sqlalchemy import Column, String, ForeignKey
+from sqlalchemy.orm import relationship
+from models.base_model import BaseModel, Base
 
-from models.base_model import BaseModel
 
+class City(BaseModel, Base):
+    __tablename__ = 'cities'
+    name = Column(String(128), nullable=False)
+    state_id = Column(String(60), ForeignKey('states.id'), nullable=False)
 
-class City(BaseModel):
-    """Represent a city and its parent state."""
-
-    state_id = ""
-    name = ""
+    if os.getenv('HBNB_TYPE_STORAGE') == 'db':
+        state = relationship('State', back_populates='cities')
+        places = relationship('Place', back_populates='cities',
+                              cascade='all, delete-orphan')

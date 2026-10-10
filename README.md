@@ -165,3 +165,11 @@ all project files in one Git operation. Use repository name `AirBnB_clone`.
 
 ## Contributor
 - JephEbuka
+
+## SQLAlchemy DBStorage (tasks 0-4)
+
+Supports MySQL through SQLAlchemy and file storage via `HBNB_TYPE_STORAGE`.
+For database mode, set `HBNB_TYPE_STORAGE=db` plus `HBNB_MYSQL_USER`,
+`HBNB_MYSQL_PWD`, `HBNB_MYSQL_HOST` and `HBNB_MYSQL_DB`. The MySQL
+database and user must already exist and have appropriate permissions.
+Use `HBNB_ENV=test` only with a disposable database: it drops all tables.

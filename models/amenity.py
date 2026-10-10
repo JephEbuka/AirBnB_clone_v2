@@ -1,10 +1,17 @@
 #!/usr/bin/python3
-"""Define the amenity model."""
+"""Amenity model."""
+import os
+from sqlalchemy import Column, String
+from sqlalchemy.orm import relationship
+from models.base_model import BaseModel, Base
+from models.place import place_amenity
 
-from models.base_model import BaseModel
 
+class Amenity(BaseModel, Base):
+    __tablename__ = 'amenities'
+    name = Column(String(128), nullable=False)
 
-class Amenity(BaseModel):
-    """Represent an amenity that can be associated with an accommodation."""
-
-    name = ""
+    if os.getenv('HBNB_TYPE_STORAGE') == 'db':
+        place_amenities = relationship('Place', secondary=place_amenity,
+                                       back_populates='amenities',
+                                       viewonly=False)
