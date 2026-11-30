@@ -28,6 +28,12 @@ class TestConsole(StorageTestCase):
         self.console.onecmd(command)
         return self.output.getvalue()
 
+    def saved(self):
+        """Create, save and return a BaseModel."""
+        instance = BaseModel()
+        instance.save()
+        return instance
+
     def test_prompt(self):
         """The expected project prompt is configured."""
         self.assertEqual(self.console.prompt, "(hbnb) ")
@@ -86,14 +92,14 @@ class TestConsole(StorageTestCase):
 
     def test_show_displays_instance(self):
         """Show prints the requested object's string representation."""
-        instance = BaseModel()
+        instance = self.saved()
         self.assertEqual(self.execute("show BaseModel " + instance.id),
                          str(instance) + "\n")
 
     def test_all_empty_and_populated(self):
         """Listing shows no objects initially, then every created object."""
         self.assertEqual(self.execute("all"), "[]\n")
-        first, second = BaseModel(), BaseModel()
+        first, second = self.saved(), self.saved()
         for command in ("all", "all BaseModel"):
             output = self.execute(command)
             self.assertIn(first.id, output)
@@ -101,7 +107,7 @@ class TestConsole(StorageTestCase):
 
     def test_destroy_removes_and_persists(self):
         """Destroy removes only its target from memory and disk."""
-        first, second = BaseModel(), BaseModel()
+        first, second = self.saved(), self.saved()
         self.assertEqual(self.execute("destroy BaseModel " + first.id), "")
         self.assertNotIn("BaseModel." + first.id, storage.all())
         with open(self.path, encoding="utf-8") as stream:
@@ -110,7 +116,7 @@ class TestConsole(StorageTestCase):
 
     def test_update_requires_attribute_and_value(self):
         """Update reports which required argument is missing."""
-        command = "update BaseModel " + BaseModel().id
+        command = "update BaseModel " + self.saved().id
         self.assertEqual(self.execute(command),
                          "** attribute name missing **\n")
         self.assertEqual(self.execute(command + " name"),
@@ -118,7 +124,7 @@ class TestConsole(StorageTestCase):
 
     def test_update_quoted_text_integer_and_float(self):
         """Attribute changes keep spaces and the supported numeric types."""
-        instance = BaseModel()
+        instance = self.saved()
         command = "update BaseModel " + instance.id
         self.execute(command + ' name "My First Model"')
         self.execute(command + " my_number 89")
@@ -134,7 +140,7 @@ class TestConsole(StorageTestCase):
 
     def test_update_refreshes_timestamp(self):
         """An update saves the model and refreshes its modification time."""
-        instance = BaseModel()
+        instance = self.saved()
         instance.updated_at -= timedelta(days=1)
         earlier = instance.updated_at
         self.execute("update BaseModel {} name Updated".format(instance.id))
@@ -142,7 +148,7 @@ class TestConsole(StorageTestCase):
 
     def test_update_protects_identity_timestamps_and_methods(self):
         """Reserved fields cannot invalidate an object's identity or API."""
-        instance = BaseModel()
+        instance = self.saved()
         original = instance.__dict__.copy()
         for name in ("id", "created_at", "updated_at", "__class__", "save",
                      "to_dict", "_hidden"):
@@ -202,9 +208,22 @@ class TestConsole(StorageTestCase):
         self.assertEqual(place.latitude, 6.0)
         self.assertIs(type(place.latitude), float)
 
+    def test_create_with_parameters(self):
+        """create parses quoted strings, integers and floats."""
+        identifier = self.execute(
+            'create Place name="Lovely_place" number_rooms=3 '
+            'latitude=37.77 city_id="a\\"b" bad=1.2.3 skip').strip()
+        place = storage.all()["Place." + identifier]
+        self.assertEqual(place.name, "Lovely place")
+        self.assertEqual(place.number_rooms, 3)
+        self.assertEqual(place.latitude, 37.77)
+        self.assertEqual(place.city_id, 'a"b')
+        self.assertFalse(hasattr(place, "bad"))
+
     def test_invalid_values_do_not_change_typed_fields(self):
-        """Invalid input cannot corrupt a typed public default."""
-        identifier = self.execute("create Place").strip()
+        """Invalid input cannot corrupt a typed column or list."""
+        identifier = self.execute(
+            "create Place number_rooms=0 latitude=0.0").strip()
         for name, value in (("number_rooms", "invalid"),
                             ("latitude", "invalid"),
                             ("amenity_ids", "invalid")):

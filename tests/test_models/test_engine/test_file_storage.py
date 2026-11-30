@@ -44,7 +44,7 @@ class TestFileStorage(StorageTestCase):
         self.assertIsInstance(registry, dict)
         self.assertIs(registry, engine.all())
         self.assertEqual(registry, {})
-        BaseModel()
+        engine.new(BaseModel())
         self.assertEqual(len(registry), 1)
 
     def test_storage_instances_share_objects(self):
@@ -63,6 +63,7 @@ class TestFileStorage(StorageTestCase):
     def test_new_replaces_same_key(self):
         """Explicit registration of a reconstructed object replaces its key."""
         original = BaseModel()
+        models.storage.new(original)
         replacement = BaseModel(**original.to_dict())
         models.storage.new(replacement)
         self.assertIs(models.storage.all()["BaseModel." + original.id],
@@ -80,6 +81,8 @@ class TestFileStorage(StorageTestCase):
         first, second = BaseModel(), BaseModel()
         first.name = "First"
         second.number = 89
+        models.storage.new(first)
+        models.storage.new(second)
         models.storage.save()
         with open(self.path, encoding="utf-8") as stream:
             saved = json.load(stream)
@@ -98,6 +101,7 @@ class TestFileStorage(StorageTestCase):
     def test_reload_missing_file_is_noop(self):
         """A missing JSON file does not raise or clear in-memory objects."""
         instance = BaseModel()
+        models.storage.new(instance)
         self.assertFalse(os.path.exists(self.path))
         self.assertIsNone(models.storage.reload())
         self.assertIs(models.storage.all()["BaseModel." + instance.id],
@@ -115,6 +119,8 @@ class TestFileStorage(StorageTestCase):
         first, second = BaseModel(), BaseModel()
         first.name = "My First Model"
         second.my_number = 89
+        models.storage.new(first)
+        models.storage.new(second)
         expected = {key: value.to_dict()
                     for key, value in models.storage.all().items()}
         models.storage.save()

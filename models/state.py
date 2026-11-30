@@ -1,26 +1,27 @@
 #!/usr/bin/python3
 """State model."""
+import os
+
 from sqlalchemy import Column, String
 from sqlalchemy.orm import relationship
 
-from models.base_model import STORAGE_TYPE, Base, BaseModel
+from models.base_model import Base, BaseModel
 
 
 class State(BaseModel, Base):
     """A state that contains cities."""
 
-    if STORAGE_TYPE == 'db':
-        __tablename__ = 'states'
-        name = Column(String(128), nullable=False)
-        cities = relationship('City', back_populates='state',
-                              cascade='all, delete-orphan')
-    else:
-        name = ""
+    __tablename__ = 'states'
+    name = Column(String(128), nullable=False)
 
+    if os.getenv('HBNB_TYPE_STORAGE') == 'db':
+        cities = relationship('City', backref='state',
+                              cascade='all, delete, delete-orphan')
+    else:
         @property
         def cities(self):
-            """Return the City objects whose state_id matches this State."""
+            """Return the City instances whose state_id is this State."""
             import models
             from models.city import City
-            return [obj for obj in models.storage.all(City).values()
-                    if obj.state_id == self.id]
+            return [city for city in models.storage.all(City).values()
+                    if city.state_id == self.id]

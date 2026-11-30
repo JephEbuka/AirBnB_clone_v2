@@ -123,8 +123,7 @@ class HBNBCommand(cmd.Cmd):
             return
         instance = self._instance(arguments)
         if instance is not None:
-            key = "{}.{}".format(arguments[0], instance.id)
-            del storage.all()[key]
+            storage.delete(instance)
             storage.save()
 
     def do_all(self, arg):
@@ -138,6 +137,17 @@ class HBNBCommand(cmd.Cmd):
         objects = [str(obj) for obj in storage.all().values()
                    if class_name is None or type(obj).__name__ == class_name]
         self.stdout.write(str(objects) + "\n")
+
+    @staticmethod
+    def _column_type(model_class, name):
+        """Return the Python type of a mapped column, or None."""
+        table = getattr(model_class, "__table__", None)
+        if table is None or name not in table.columns:
+            return None
+        try:
+            return table.columns[name].type.python_type
+        except NotImplementedError:
+            return None
 
     def do_update(self, arg):
         """Set an attribute: update BaseModel <id> <attribute> <value>"""
@@ -160,8 +170,10 @@ class HBNBCommand(cmd.Cmd):
         if name.startswith("_") or callable(class_value):
             self.stdout.write("** invalid attribute name **\n")
             return
-        if class_value is not None:
+        value_type = self._column_type(type(instance), name)
+        if value_type is None and class_value is not None:
             value_type = type(class_value)
+        if value_type is not None:
             if value_type not in (str, int, float):
                 self.stdout.write("** invalid attribute value **\n")
                 return

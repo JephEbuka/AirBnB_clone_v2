@@ -36,9 +36,11 @@ class TestBaseModel(StorageTestCase):
             self.assertLessEqual(before, value)
             self.assertLessEqual(value, after)
 
-    def test_new_object_registers_itself(self):
-        """The shared registry contains the exact newly constructed object."""
+    def test_new_object_registers_on_save(self):
+        """Construction does not register; save() adds the exact object."""
         instance = BaseModel()
+        self.assertNotIn("BaseModel." + instance.id, storage.all())
+        instance.save()
         self.assertIs(storage.all()["BaseModel." + instance.id], instance)
 
     def test_construction_does_not_save_to_disk(self):
@@ -55,7 +57,9 @@ class TestBaseModel(StorageTestCase):
     def test_empty_kwargs_create_new_object(self):
         """An empty dictionary uses the fresh-instance path."""
         instance = BaseModel(**{})
-        self.assertIn("BaseModel." + instance.id, storage.all())
+        self.assertEqual(UUID(instance.id).version, 4)
+        self.assertEqual(set(instance.__dict__),
+                         {"id", "created_at", "updated_at"})
 
     def test_string_representation(self):
         """String conversion contains the class, ID and attributes."""
@@ -111,6 +115,7 @@ class TestBaseModel(StorageTestCase):
     def test_reconstruction_does_not_register_or_replace(self):
         """Dictionary construction does not replace a registered object."""
         instance = BaseModel()
+        instance.save()
         BaseModel(**instance.to_dict())
         self.assertEqual(len(storage.all()), 1)
         self.assertIs(storage.all()["BaseModel." + instance.id], instance)
@@ -140,12 +145,46 @@ class TestBaseModel(StorageTestCase):
         self.assertEqual(instance.updated_at,
                          datetime(2026, 9, 7, 12, 0, 1))
 
-    def test_partial_kwargs_are_preserved_without_new_defaults(self):
-        """Nonempty kwargs restore only the supplied attributes."""
-        instance = BaseModel(name="Only supplied attribute", number=7)
-        self.assertEqual(instance.__dict__,
-                         {"name": "Only supplied attribute", "number": 7})
+    def test_kwargs_create_attributes_and_identity(self):
+        """kwargs become attributes and a missing identity is generated."""
+        instance = BaseModel(name="California", number=7)
+        self.assertEqual(instance.name, "California")
+        self.assertEqual(instance.number, 7)
+        self.assertEqual(UUID(instance.id).version, 4)
+        self.assertIsInstance(instance.created_at, datetime)
+        self.assertIsInstance(instance.updated_at, datetime)
         self.assertEqual(storage.all(), {})
+
+    def test_base_model_is_not_mapped(self):
+        """BaseModel does not inherit from the declarative Base."""
+        from models.base_model import Base
+        self.assertFalse(issubclass(BaseModel, Base))
+        self.assertFalse(hasattr(BaseModel, "__table__"))
+
+    def test_column_attributes(self):
+        """id, created_at and updated_at are SQLAlchemy columns."""
+        self.assertTrue(BaseModel.id.primary_key)
+        self.assertFalse(BaseModel.id.nullable)
+        self.assertEqual(BaseModel.id.type.length, 60)
+        for column in (BaseModel.created_at, BaseModel.updated_at):
+            self.assertFalse(column.nullable)
+            self.assertIsNotNone(column.default)
+
+    def test_to_dict_removes_sqlalchemy_state(self):
+        """to_dict drops _sa_instance_state when it is present."""
+        instance = BaseModel()
+        instance.__dict__["_sa_instance_state"] = object()
+        self.assertNotIn("_sa_instance_state", instance.to_dict())
+
+    def test_delete_calls_storage_delete(self):
+        """delete() removes the instance through storage.delete."""
+        instance = BaseModel()
+        instance.save()
+        with patch.object(storage, "delete") as remove:
+            instance.delete()
+        remove.assert_called_once_with(instance)
+        instance.delete()
+        self.assertNotIn("BaseModel." + instance.id, storage.all())
 
     def test_invalid_timestamp_raises_value_error(self):
         """Malformed saved timestamp strings are rejected."""

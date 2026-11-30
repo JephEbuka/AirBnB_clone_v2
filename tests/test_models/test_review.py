@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""Verify the Review model's defaults and inherited behavior."""
+"""Verify the Review model's columns and inherited behavior."""
 
 from models.review import Review
 from tests.helpers import StorageTestCase
@@ -7,7 +7,13 @@ from tests.model_cases import ModelContractMixin
 
 
 class TestReview(ModelContractMixin, StorageTestCase):
-    """Exercise Review independently and through shared file storage."""
+    """Exercise Review through shared file storage."""
 
     model_class = Review
-    defaults = {"place_id": "", "user_id": "", "text": ""}
+    table = "reviews"
+    columns = {
+        "text": (str, False),
+        "place_id": (str, False),
+        "user_id": (str, False),
+    }
+    foreign_keys = {"place_id": "places.id", "user_id": "users.id"}

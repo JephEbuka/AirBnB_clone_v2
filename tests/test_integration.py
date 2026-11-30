@@ -96,7 +96,7 @@ class TestIntegration(StorageTestCase):
             "for name, model_class in HBNBCommand.classes.items():\n"
             "    instance = model_class()\n"
             "    instance.label = name + ' saved value'\n"
-            "storage.save()\n")
+            "    instance.save()\n")
         output = self.run_process(
             "import json\n"
             "from models import storage\n"
@@ -113,8 +113,7 @@ class TestIntegration(StorageTestCase):
             "from console import HBNBCommand\n"
             "from models import storage\n"
             "for model_class in HBNBCommand.classes.values():\n"
-            "    model_class()\n"
-            "storage.save()\n")
+            "    model_class().save()\n")
         for module in ("base_model", "user", "place", "state", "city",
                        "amenity", "review", "engine.file_storage"):
             with self.subTest(module=module):
