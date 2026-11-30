@@ -1,17 +1,22 @@
 #!/usr/bin/python3
 """City model."""
-import os
-from sqlalchemy import Column, String, ForeignKey
+from sqlalchemy import Column, ForeignKey, String
 from sqlalchemy.orm import relationship
-from models.base_model import BaseModel, Base
+
+from models.base_model import STORAGE_TYPE, Base, BaseModel
 
 
 class City(BaseModel, Base):
-    __tablename__ = 'cities'
-    name = Column(String(128), nullable=False)
-    state_id = Column(String(60), ForeignKey('states.id'), nullable=False)
+    """A city that belongs to a state."""
 
-    if os.getenv('HBNB_TYPE_STORAGE') == 'db':
+    if STORAGE_TYPE == 'db':
+        __tablename__ = 'cities'
+        name = Column(String(128), nullable=False)
+        state_id = Column(String(60), ForeignKey('states.id'),
+                          nullable=False)
         state = relationship('State', back_populates='cities')
         places = relationship('Place', back_populates='cities',
                               cascade='all, delete-orphan')
+    else:
+        state_id = ""
+        name = ""

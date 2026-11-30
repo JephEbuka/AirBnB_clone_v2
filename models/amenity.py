@@ -1,17 +1,19 @@
 #!/usr/bin/python3
 """Amenity model."""
-import os
 from sqlalchemy import Column, String
 from sqlalchemy.orm import relationship
-from models.base_model import BaseModel, Base
-from models.place import place_amenity
+
+from models.base_model import STORAGE_TYPE, Base, BaseModel
 
 
 class Amenity(BaseModel, Base):
-    __tablename__ = 'amenities'
-    name = Column(String(128), nullable=False)
+    """A feature a place can offer."""
 
-    if os.getenv('HBNB_TYPE_STORAGE') == 'db':
-        place_amenities = relationship('Place', secondary=place_amenity,
+    if STORAGE_TYPE == 'db':
+        __tablename__ = 'amenities'
+        name = Column(String(128), nullable=False)
+        place_amenities = relationship('Place', secondary='place_amenity',
                                        back_populates='amenities',
                                        viewonly=False)
+    else:
+        name = ""

@@ -9,6 +9,8 @@ from unittest.mock import patch
 from models.engine.file_storage import FileStorage
 
 
+@unittest.skipIf(os.getenv("HBNB_TYPE_STORAGE") == "db",
+                 "FileStorage behavior is not used with DBStorage")
 class StorageTestCase(unittest.TestCase):
     """Provide a fresh shared object registry and temporary JSON path."""
 
