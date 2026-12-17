@@ -30,7 +30,7 @@ chown -R ubuntu:ubuntu /data/
 # Serve /data/web_static/current/ at /hbnb_static (added only once)
 CONFIG="/etc/nginx/sites-available/default"
 if ! grep -q "location /hbnb_static" "$CONFIG"; then
-    sed -i '0,/server_name _;/s//server_name _;\n\n\tlocation \/hbnb_static {\n\t\talias \/data\/web_static\/current\/;\n\t}/' "$CONFIG"
+    sed -i '0,/^\s*server_name.*;/s//&\n\n\tlocation \/hbnb_static {\n\t\talias \/data\/web_static\/current\/;\n\t}/' "$CONFIG"
 fi
 
 # Restart Nginx to apply the configuration
