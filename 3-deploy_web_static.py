@@ -44,7 +44,7 @@ def do_deploy(archive_path):
         run("mkdir -p {}".format(release))
         run("tar -xzf /tmp/{} -C {}".format(file_name, release))
         run("rm /tmp/{}".format(file_name))
-        run("mv {0}web_static/* {0}".format(release))
+        run("cp -r {0}web_static/* {0}".format(release))
         run("rm -rf {}web_static".format(release))
         run("rm -rf /data/web_static/current")
         run("ln -s {} /data/web_static/current".format(release))
